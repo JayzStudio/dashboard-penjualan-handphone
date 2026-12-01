@@ -5,6 +5,9 @@ Dashboard interaktif untuk reseller HP: upload data penjualan (CSV/Excel), lalu 
 **🔗 Live demo:** https://dashboard-penjualan-hp-jayzstudio.streamlit.app/
 
 Dibuat oleh **Jayz Studio** dengan Python, Pandas, Plotly, dan Streamlit.
+<img width="2846" height="1678" alt="Screenshot 2026-09-29 221913" src="https://github.com/user-attachments/assets/1a53857d-005b-4de8-84b0-1063fb5cb9bb" />
+<img width="2864" height="1698" alt="Screenshot 2026-09-29 220402" src="https://github.com/user-attachments/assets/ad77d330-1e57-4c73-af19-388da336e141" />
+
 
 ## Pertanyaan bisnis yang dijawab
 1. Brand mana yang paling banyak terjual?
