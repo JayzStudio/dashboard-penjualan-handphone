@@ -5,9 +5,6 @@ Dashboard interaktif untuk reseller HP: upload data penjualan (CSV/Excel), lalu 
 **🔗 Live demo:** https://dashboard-penjualan-hp-jayzstudio.streamlit.app/
 
 Dibuat oleh **Jayz Studio** dengan Python, Pandas, Plotly, dan Streamlit.
-<img width="600" height="300" alt="Screenshot 2026-12-01 183003" src="https://github.com/user-attachments/assets/83a7629f-78f8-40e4-847b-24d8616a9279" />
-<img width="600" height="300" alt="Screenshot 2026-12-01 183038" src="https://github.com/user-attachments/assets/b83e7cbc-fd4a-45ec-83cf-27a1c7157fb9" />
-
 
 ## Pertanyaan bisnis yang dijawab
 1. Brand mana yang paling banyak terjual?
@@ -21,7 +18,8 @@ Dibuat oleh **Jayz Studio** dengan Python, Pandas, Plotly, dan Streamlit.
 - Pembersihan data: hapus baris kosong, hapus duplikat, buang outlier harga (IQR)
 - Filter brand, storage, dan rentang harga
 - Tab: Brand & Model, Warna, Storage & Harga, Kualitas Data, Data & Laporan
-- Download laporan Excel (ringkasan + tabel per kategori) dan CSV data bersih
+- Download laporan Excel lengkap: ringkasan & temuan utama, Brand, Model, Warna, Storage & Harga (dengan grafik), Kualitas Data, dan Data Bersih yang diurutkan per brand
+- Download CSV data bersih
 - Jika file punya kolom jumlah/qty, unit dihitung dari kolom itu; jika tidak, 1 baris = 1 unit
 - Password opsional untuk versi klien
 
