@@ -19,6 +19,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from report import build_report
+
 st.set_page_config(page_title="Dashboard Penjualan HP", page_icon="📱", layout="wide")
 
 SAMPLE_FILE = Path(__file__).parent / "SmartphonesDataset.csv"
@@ -102,14 +104,6 @@ def remove_outliers(df: pd.DataFrame, col: str) -> pd.DataFrame:
     return df[df[col].between(q1 - 1.5 * iqr, q3 + 1.5 * iqr)]
 
 
-def to_excel(sheets: dict) -> bytes:
-    buf = BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
-        for name, frame in sheets.items():
-            frame.to_excel(writer, sheet_name=name[:31], index=False)
-    return buf.getvalue()
-
-
 # ---------- Sidebar: data & pengaturan ----------
 st.sidebar.title("📱 Dashboard HP")
 if get_app_password() and st.sidebar.button("Keluar"):
@@ -161,12 +155,19 @@ drop_dup = st.sidebar.checkbox("Hapus data duplikat", value=False)
 drop_out = st.sidebar.checkbox("Buang outlier harga (IQR)", value=True)
 
 clean = df.copy()
+cleaning_log = [("Baris data awal", n_raw)]
 if drop_na:
     clean = clean.dropna()
+    cleaning_log.append(("Dihapus: baris dengan nilai kosong", n_raw - len(clean)))
 if drop_dup:
+    before = len(clean)
     clean = clean.drop_duplicates()
+    cleaning_log.append(("Dihapus: baris duplikat", before - len(clean)))
 if drop_out and len(clean) > 4:
+    before = len(clean)
     clean = remove_outliers(clean, "Price")
+    cleaning_log.append(("Dihapus: outlier harga (IQR)", before - len(clean)))
+cleaning_log.append(("Baris setelah dibersihkan", len(clean)))
 clean["Storage"] = clean["Storage"].astype("Int64")
 
 st.sidebar.subheader("Filter")
@@ -214,6 +215,96 @@ revenue = float((data["Price"] * data["Qty"]).sum())
 
 def fmt(x):
     return f"{x:,.0f}".replace(",", ".") if abs(x) >= 1000 else f"{x:,.2f}"
+
+
+# Temuan utama (dipakai di dashboard dan laporan Excel)
+top_b = brand_sales.iloc[0]
+best_storage = storage_pricing.loc[storage_pricing["Unit"].idxmax()]
+priciest_storage = storage_pricing.loc[storage_pricing["Rata_rata"].idxmax()]
+storage_corr = data[["Storage", "Price"]].astype(float).corr().iloc[0, 1]
+corr_label = "kuat" if abs(storage_corr) >= 0.5 else "sedang" if abs(storage_corr) >= 0.3 else "lemah"
+top_colors = color_demand.head(3)["Color"].astype(str).tolist()
+insights = [
+    f"{top_b['Brand']} adalah brand terlaris dengan {int(top_b['Unit']):,} unit "
+    f"({top_b['Unit'] / total_units:.0%} dari total).",
+    f"Model terpopuler adalah {model_sales.iloc[0]['Model']} "
+    f"({int(model_sales.iloc[0]['Unit']):,} unit).",
+    f"3 warna paling diminati: {', '.join(top_colors)}. Prioritaskan stok warna ini saat restock.",
+    f"Rata-rata harga HP adalah {fmt(avg_price)}.",
+    f"Storage {best_storage['Storage']} paling banyak terjual, sedangkan {priciest_storage['Storage']} "
+    f"punya harga rata-rata tertinggi. Korelasi storage dengan harga {storage_corr:.2f} ({corr_label}).",
+]
+
+
+def make_report() -> bytes:
+    """Kumpulkan semua hasil analisis untuk laporan Excel (lihat report.py)."""
+    brand_tbl = (data.assign(Omzet=data["Price"] * data["Qty"])
+                 .groupby("Brand", as_index=False)
+                 .agg(Unit=("Qty", "sum"), Omzet=("Omzet", "sum")))
+    brand_tbl["Rata-rata harga"] = brand_tbl["Omzet"] / brand_tbl["Unit"]
+    brand_tbl["Persentase"] = brand_tbl["Unit"] / total_units
+    brand_tbl = brand_tbl.sort_values("Unit", ascending=False)[
+        ["Brand", "Unit", "Persentase", "Rata-rata harga", "Omzet"]]
+
+    model_tbl = (data.assign(Omzet=data["Price"] * data["Qty"])
+                 .groupby(["Model", "Brand"], as_index=False)
+                 .agg(Unit=("Qty", "sum"), Omzet=("Omzet", "sum")))
+    model_tbl["Rata-rata harga"] = model_tbl["Omzet"] / model_tbl["Unit"]
+    model_tbl = model_tbl.sort_values("Unit", ascending=False)[
+        ["Model", "Brand", "Unit", "Rata-rata harga"]]
+
+    color_tbl = color_demand.rename(columns={"Color": "Warna"}).copy()
+    color_tbl["Persentase"] = color_tbl["Unit"] / total_units
+    color_brand = data.pivot_table(index="Brand", columns="Color", values="Qty",
+                                   aggfunc="sum", fill_value=0)
+    color_brand = color_brand[color_demand["Color"]]  # kolom: warna terlaris di kiri
+    color_brand = color_brand.loc[brand_tbl["Brand"]]  # baris: brand terlaris di atas
+    color_brand.columns.name = None
+
+    storage_tbl = storage_pricing.rename(columns={
+        "Rata_rata": "Rata-rata harga", "Median": "Median harga"})
+
+    names = {"RAM": "RAM", "Storage": "Storage", "Price": "Harga"}
+    num_cols = [c for c in names if c in data]
+    corr = (data[num_cols].astype(float).corr().rename(index=names, columns=names)
+            if len(num_cols) >= 2 else None)
+
+    # Data klien (semua kolom aslinya) untuk baris yang lolos pembersihan & filter,
+    # diurutkan per brand -> model -> storage -> harga
+    sort_cols = [mapping[f] for f in ["Brand", "Model", "Storage", "Price"]]
+    clean_data = (raw.loc[data.index]
+                  .sort_values(sort_cols, kind="stable", key=lambda s: s.astype(str).str.lower()
+                               if s.dtype == object or pd.api.types.is_string_dtype(s) else s)
+                  .reset_index(drop=True))
+
+    all_brands = len(sel_brands) == len(brands)
+    all_storage = len(sel_storage) == len(storages)
+    filters = [
+        ("Brand", "Semua" if all_brands else ", ".join(map(str, sel_brands))),
+        ("Storage (GB)", "Semua" if all_storage else ", ".join(map(str, sel_storage))),
+        ("Rentang harga", f"{fmt(sel_price[0])} – {fmt(sel_price[1])}"),
+        ("Hapus baris kosong", "Ya" if drop_na else "Tidak"),
+        ("Hapus duplikat", "Ya" if drop_dup else "Tidak"),
+        ("Buang outlier harga", "Ya" if drop_out else "Tidak"),
+    ]
+    kpis = [
+        ("Unit terjual", total_units),
+        ("Total omzet", round(revenue, 2)),
+        ("Rata-rata harga", round(float(avg_price), 2)),
+        ("Brand terlaris", str(top_b["Brand"])),
+        ("Model terpopuler", str(model_sales.iloc[0]["Model"])),
+        ("Warna terfavorit", str(color_demand.iloc[0]["Color"])),
+        ("Jumlah brand", int(data["Brand"].nunique())),
+        ("Jumlah model", int(data["Model"].nunique())),
+    ]
+    missing = raw.isna().sum().rename_axis("Kolom").reset_index(name="Jumlah kosong")
+
+    return build_report(
+        source=source, filters=filters, kpis=kpis, insights=insights,
+        cleaning=cleaning_log, missing_per_col=missing, brand=brand_tbl,
+        model=model_tbl, color=color_tbl, color_by_brand=color_brand,
+        storage=storage_tbl, corr=corr, clean_data=clean_data,
+    )
 
 
 # ---------- Tampilan ----------
@@ -325,17 +416,9 @@ with tab4:
 with tab5:
     st.subheader("Data setelah dibersihkan & difilter")
     st.dataframe(data, width="stretch", height=400)
-    report = to_excel({
-        "Ringkasan": pd.DataFrame({
-            "Metrik": ["Unit terjual", "Total omzet", "Rata-rata harga",
-                       "Brand terlaris", "Warna terfavorit", "Model terpopuler"],
-            "Nilai": [total_units, round(revenue, 2), round(avg_price, 2),
-                      brand_sales.iloc[0]["Brand"], color_demand.iloc[0]["Color"],
-                      model_sales.iloc[0]["Model"]],
-        }),
-        "Brand": brand_sales, "Model": model_sales, "Warna": color_demand,
-        "Storage": storage_pricing, "Data": data,
-    })
+    st.caption("Laporan Excel berisi: Ringkasan & temuan, Brand, Model, Warna, Storage & Harga "
+               "(lengkap dengan grafik), Kualitas Data, dan Data Bersih (urut per brand).")
+    report = make_report()
     c1, c2 = st.columns(2)
     c1.download_button("⬇️ Download laporan Excel", report, "laporan_penjualan_hp.xlsx",
                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
