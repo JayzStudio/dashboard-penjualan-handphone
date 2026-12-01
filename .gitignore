@@ -1,0 +1,7 @@
+# Password & secrets lokal (jangan di-upload)
+.streamlit/secrets.toml
+
+# File sementara Python
+__pycache__/
+*.pyc
+.venv/

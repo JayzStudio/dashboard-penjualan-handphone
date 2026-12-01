@@ -23,6 +23,38 @@ st.set_page_config(page_title="Dashboard Penjualan HP", page_icon="📱", layout
 
 SAMPLE_FILE = Path(__file__).parent / "SmartphonesDataset.csv"
 
+
+# ---------- Password (opsional) ----------
+# Password aktif hanya jika APP_PASSWORD diisi di Streamlit Cloud:
+#   App settings -> Secrets ->  APP_PASSWORD = "passwordmu"
+# Jika tidak diisi, dashboard terbuka untuk umum (mode demo).
+def get_app_password():
+    try:
+        return st.secrets.get("APP_PASSWORD")
+    except Exception:  # belum ada file secrets (misalnya saat dijalankan di laptop)
+        return None
+
+
+def check_password() -> bool:
+    password = get_app_password()
+    if not password or st.session_state.get("logged_in"):
+        return True
+    st.title("🔒 Dashboard Penjualan HP")
+    st.caption("Masukkan password untuk membuka dashboard.")
+    with st.form("login"):
+        entered = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Masuk")
+    if submitted:
+        if entered == password:
+            st.session_state["logged_in"] = True
+            st.rerun()
+        st.error("Password salah.")
+    return False
+
+
+if not check_password():
+    st.stop()
+
 # Kolom yang dipakai analisis + nama-nama yang biasa muncul di file klien
 FIELDS = {
     "Brand":  ["brand", "merek", "merk"],
@@ -80,6 +112,9 @@ def to_excel(sheets: dict) -> bytes:
 
 # ---------- Sidebar: data & pengaturan ----------
 st.sidebar.title("📱 Dashboard HP")
+if get_app_password() and st.sidebar.button("Keluar"):
+    st.session_state["logged_in"] = False
+    st.rerun()
 uploaded = st.sidebar.file_uploader("Upload data penjualan (CSV / Excel)", type=["csv", "xlsx", "xls"])
 
 if uploaded is not None:

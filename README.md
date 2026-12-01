@@ -1,13 +1,17 @@
-# Dashboard Analisis Penjualan HP (Jayz Studio)
+# 📱 Dashboard Analisis Penjualan HP
 
-Aplikasi web Streamlit yang dibangun dari `coding_exam1.py`.
+Dashboard interaktif untuk reseller HP: upload data penjualan (CSV/Excel), lalu langsung dapat analisis brand, model, warna, storage, dan harga, plus laporan Excel siap download.
 
-## Menjalankan di komputer
-```
-pip install -r requirements.txt
-streamlit run app.py
-```
-Browser akan terbuka otomatis di http://localhost:8501
+**🔗 Live demo:** _(link Streamlit menyusul)_
+
+Dibuat oleh **Jayz Studio** dengan Python, Pandas, Plotly, dan Streamlit.
+
+## Pertanyaan bisnis yang dijawab
+1. Brand mana yang paling banyak terjual?
+2. Warna apa yang paling diminati pelanggan?
+3. Berapa rata-rata harga HP?
+4. Apakah kapasitas storage memengaruhi harga dan penjualan?
+5. Model mana yang paling populer?
 
 ## Fitur
 - Upload CSV / Excel milik klien; nama kolom dicocokkan otomatis (bisa diubah di sidebar)
@@ -15,9 +19,21 @@ Browser akan terbuka otomatis di http://localhost:8501
 - Filter brand, storage, dan rentang harga
 - Tab: Brand & Model, Warna, Storage & Harga, Kualitas Data, Data & Laporan
 - Download laporan Excel (ringkasan + tabel per kategori) dan CSV data bersih
-- Jika file klien punya kolom jumlah/qty, perhitungan unit memakai kolom itu; jika tidak, 1 baris = 1 unit
+- Jika file punya kolom jumlah/qty, unit dihitung dari kolom itu; jika tidak, 1 baris = 1 unit
+- Password opsional untuk versi klien
 
-## Deploy gratis (link untuk klien)
-1. Upload folder ini ke repo GitHub
-2. Buka share.streamlit.io, lalu pilih repo dan `app.py`
-3. Bagikan link-nya ke klien
+## Menjalankan di komputer
+```
+pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+## Mengaktifkan password (Streamlit Cloud)
+Buka app → **Settings → Secrets**, isi:
+```
+APP_PASSWORD = "password-kamu"
+```
+Simpan. Jika Secrets dikosongkan, dashboard kembali terbuka untuk umum.
+
+## Dataset demo
+`SmartphonesDataset.csv`: data listing smartphone publik (harga dalam Euro), dipakai sebagai contoh saat belum ada file yang di-upload.
