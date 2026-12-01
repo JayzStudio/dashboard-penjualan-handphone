@@ -2,7 +2,7 @@
 
 Dashboard interaktif untuk reseller HP: upload data penjualan (CSV/Excel), lalu langsung dapat analisis brand, model, warna, storage, dan harga, plus laporan Excel siap download.
 
-**🔗 Live demo:** _(link Streamlit menyusul)_
+**🔗 Live demo:** https://dashboard-penjualan-hp-jayzstudio.streamlit.app/
 
 Dibuat oleh **Jayz Studio** dengan Python, Pandas, Plotly, dan Streamlit.
 
