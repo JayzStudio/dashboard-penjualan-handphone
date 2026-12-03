@@ -24,6 +24,7 @@ Dibuat oleh **Jayz Studio** dengan Python, Pandas, Plotly, dan Streamlit.
 - Download laporan Excel lengkap: ringkasan & temuan utama, Brand, Model, Warna, Storage & Harga (dengan grafik), Kualitas Data, dan Data Bersih yang diurutkan per brand
 - Download CSV data bersih
 - Jika file punya kolom jumlah/qty, unit dihitung dari kolom itu; jika tidak, 1 baris = 1 unit
+- Dua bahasa: Indonesia & English (dashboard dan laporan Excel)
 - Password opsional untuk versi klien
 
 ## Menjalankan di komputer

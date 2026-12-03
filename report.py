@@ -1,5 +1,5 @@
 """
-Pembuat laporan Excel untuk Dashboard Penjualan HP (Jayz Studio).
+Pembuat laporan Excel (Indonesia / English) untuk Dashboard Penjualan HP (Jayz Studio).
 
 Isi workbook:
   Ringkasan       : KPI, temuan utama, filter yang dipakai, info pembersihan data
@@ -96,96 +96,93 @@ def _bar_chart(ws, title, cat_col, val_col, head_row, last_row, anchor,
     ws.add_chart(chart, anchor)
 
 
-def build_report(*, source, filters, kpis, insights, cleaning, missing_per_col,
+def build_report(*, t, source, filters, kpis, insights, cleaning, missing_per_col,
                  brand, model, color, color_by_brand, storage, corr, clean_data):
+    """t = fungsi terjemahan dari i18n.translator(lang)."""
     wb = Workbook()
-    bulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
-             "Agustus", "September", "Oktober", "November", "Desember"]
     now = datetime.now(ZoneInfo("Asia/Jakarta"))
-    stamp = f"{now.day} {bulan[now.month - 1]} {now.year}, {now:%H:%M} WIB"
+    stamp = f"{now.day} {t('months')[now.month - 1]} {now.year}, {now:%H:%M} WIB"
+    money_cols = {t("Avg price"): MONEY, t("Median price"): MONEY, t("Min"): MONEY,
+                  t("Max"): MONEY, t("Revenue"): MONEY, t("Unit"): INT, t("Share"): PCT}
+    step, rows = t("r_step"), t("r_rows")
 
-    # ---------- Ringkasan ----------
+    # ---------- Ringkasan / Summary ----------
     ws = wb.active
-    ws.title = "Ringkasan"
-    _title(ws, "Laporan Analisis Penjualan HP", f"Sumber data: {source} · Dibuat {stamp}")
-    ws["A4"] = "Angka utama"
+    ws.title = t("s_summary")
+    _title(ws, t("r_title"), t("r_source", source=source, stamp=stamp))
+    ws["A4"] = t("r_kpis")
     ws["A4"].font = SUB_FONT
-    _, end = _table(ws, pd.DataFrame(kpis, columns=["Metrik", "Nilai"]), 5,
-                    formats={"Nilai": "#,##0.##"})
+    _, end = _table(ws, pd.DataFrame(kpis, columns=[t("r_metric"), t("Value")]), 5,
+                    formats={t("Value"): "#,##0.##"})
     row = end + 2
-    ws.cell(row=row, column=1, value="Temuan utama").font = SUB_FONT
+    ws.cell(row=row, column=1, value=t("r_insights")).font = SUB_FONT
     for i, text in enumerate(insights, start=1):
         ws.cell(row=row + i, column=1, value=f"{i}. {text}")
         ws.merge_cells(start_row=row + i, start_column=1, end_row=row + i, end_column=6)
         ws.cell(row=row + i, column=1).alignment = Alignment(wrap_text=True, vertical="top")
         ws.row_dimensions[row + i].height = 32
     row += len(insights) + 2
-    ws.cell(row=row, column=1, value="Filter yang dipakai").font = SUB_FONT
-    _, end = _table(ws, pd.DataFrame(filters, columns=["Filter", "Nilai"]), row + 1)
+    ws.cell(row=row, column=1, value=t("r_filters")).font = SUB_FONT
+    _, end = _table(ws, pd.DataFrame(filters, columns=[t("filter"), t("Value")]), row + 1)
     row = end + 2
-    ws.cell(row=row, column=1, value="Pembersihan data").font = SUB_FONT
-    _table(ws, pd.DataFrame(cleaning, columns=["Langkah", "Jumlah baris"]), row + 1,
-           formats={"Jumlah baris": INT})
+    ws.cell(row=row, column=1, value=t("r_cleaning")).font = SUB_FONT
+    _table(ws, pd.DataFrame(cleaning, columns=[step, rows]), row + 1, formats={rows: INT})
     ws.column_dimensions["A"].width = 34
     ws.column_dimensions["B"].width = 40
     for letter in "CDEF":
         ws.column_dimensions[letter].width = 14
 
     # ---------- Brand ----------
-    ws = wb.create_sheet("Brand")
-    _title(ws, "Penjualan per Brand", "Diurutkan dari unit terbanyak")
-    h, last = _table(ws, brand, 4, formats={"Unit": INT, "Persentase": PCT,
-                                             "Rata-rata harga": MONEY, "Omzet": MONEY})
+    ws = wb.create_sheet(t("s_brand"))
+    _title(ws, t("r_brand_title"), t("r_sorted_units"))
+    h, last = _table(ws, brand, 4, formats=money_cols)
     _widths(ws)
-    _bar_chart(ws, "15 brand terlaris (unit)", 1, 2, h, min(last, h + 15), "H4", horizontal=True)
+    _bar_chart(ws, t("r_brand_chart"), 1, 2, h, min(last, h + 15), "H4", horizontal=True)
 
     # ---------- Model ----------
-    ws = wb.create_sheet("Model")
-    _title(ws, "Penjualan per Model", "Semua model, diurutkan dari unit terbanyak")
-    h, last = _table(ws, model, 4, formats={"Unit": INT, "Rata-rata harga": MONEY})
+    ws = wb.create_sheet(t("s_model"))
+    _title(ws, t("r_model_title"), t("r_model_sub"))
+    h, last = _table(ws, model, 4, formats=money_cols)
     _widths(ws)
-    _bar_chart(ws, "10 model terpopuler", 1, 3, h, min(last, h + 10), "G4",
+    _bar_chart(ws, t("r_model_chart"), 1, 3, h, min(last, h + 10), "G4",
                horizontal=True, color="0D9488")
 
-    # ---------- Warna ----------
-    ws = wb.create_sheet("Warna")
-    _title(ws, "Permintaan per Warna")
-    h, last = _table(ws, color, 4, formats={"Unit": INT, "Persentase": PCT})
-    _bar_chart(ws, "Unit terjual per warna", 1, 2, h, last, "F4", color="7C3AED")
+    # ---------- Warna / Color ----------
+    ws = wb.create_sheet(t("s_color"))
+    _title(ws, t("r_color_title"))
+    h, last = _table(ws, color, 4, formats=money_cols)
+    _bar_chart(ws, t("r_color_chart"), 1, 2, h, last, "F4", color="7C3AED")
     row = max(last, 22) + 3
-    ws.cell(row=row, column=1, value="Unit per brand & warna (warna terlaris di kiri)").font = SUB_FONT
+    ws.cell(row=row, column=1, value=t("r_color_pivot")).font = SUB_FONT
     pivot = color_by_brand.reset_index()
     _table(ws, pivot, row + 1, formats={c: INT for c in pivot.columns[1:]})
     _widths(ws)
 
-    # ---------- Storage & Harga ----------
-    ws = wb.create_sheet("Storage & Harga")
-    _title(ws, "Pengaruh Storage terhadap Harga & Penjualan")
-    h, last = _table(ws, storage, 4, formats={
-        "Unit": INT, "Rata-rata harga": MONEY, "Median harga": MONEY,
-        "Termurah": MONEY, "Termahal": MONEY})
-    _bar_chart(ws, "Unit terjual per storage", 1, 2, h, last, "A" + str(last + 3),
+    # ---------- Storage & Harga / Price ----------
+    ws = wb.create_sheet(t("s_storage"))
+    _title(ws, t("r_storage_title"))
+    h, last = _table(ws, storage, 4, formats=money_cols)
+    _bar_chart(ws, t("units_by_storage"), 1, 2, h, last, "A" + str(last + 3),
                width=14, height=8)
-    _bar_chart(ws, "Rata-rata harga per storage", 1, 3, h, last, "F" + str(last + 3),
+    _bar_chart(ws, t("avg_by_storage"), 1, 3, h, last, "F" + str(last + 3),
                color="EA580C", width=14, height=8)
     if corr is not None:
         row = last + 21
-        ws.cell(row=row, column=1, value="Korelasi (1 = searah kuat, 0 = tidak berhubungan)").font = SUB_FONT
+        ws.cell(row=row, column=1, value=t("r_corr")).font = SUB_FONT
         corr_df = corr.round(2).reset_index().rename(columns={"index": ""})
         _table(ws, corr_df, row + 1, banded=False)
     _widths(ws)
 
-    # ---------- Kualitas Data ----------
-    ws = wb.create_sheet("Kualitas Data")
-    _title(ws, "Kualitas Data", "Kondisi data sebelum dan sesudah dibersihkan")
-    _, end = _table(ws, pd.DataFrame(cleaning, columns=["Langkah", "Jumlah baris"]), 4,
-                    formats={"Jumlah baris": INT})
-    ws.cell(row=end + 2, column=1, value="Nilai kosong per kolom (data asli)").font = SUB_FONT
-    _table(ws, missing_per_col, end + 3, formats={"Jumlah kosong": INT})
+    # ---------- Kualitas Data / Data Quality ----------
+    ws = wb.create_sheet(t("s_quality"))
+    _title(ws, t("s_quality"), t("r_quality_sub"))
+    _, end = _table(ws, pd.DataFrame(cleaning, columns=[step, rows]), 4, formats={rows: INT})
+    ws.cell(row=end + 2, column=1, value=t("r_missing")).font = SUB_FONT
+    _table(ws, missing_per_col, end + 3, formats={t("r_missing_col"): INT})
     _widths(ws)
 
-    # ---------- Data Bersih ----------
-    ws = wb.create_sheet("Data Bersih")
+    # ---------- Data Bersih / Clean Data ----------
+    ws = wb.create_sheet(t("s_data"))
     h, last = _table(ws, clean_data, 1, banded=False)
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = f"A1:{get_column_letter(len(clean_data.columns))}{last}"
