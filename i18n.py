@@ -4,7 +4,7 @@ Untuk menambah bahasa baru: salin blok "en", ganti kodenya (misalnya "zh"),
 terjemahkan nilainya, lalu tambahkan ke LANGUAGES.
 """
 
-LANGUAGES = {"id": "🇮🇩 Indonesia", "en": "🇬🇧 English"}
+LANGUAGES = {"id": "Indonesia", "en": "English"}
 
 TEXT = {
     "id": {
